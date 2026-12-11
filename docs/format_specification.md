@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
 # TCCF Format
 
 **TCCF** stands for **Taco's Cool Container Format**. It is a container format that stores multiple named blobs (entries) in one file, with optional per-entry or whole-container compression.
@@ -259,3 +260,13 @@ An **element** is the part of a name between two slashes, or between a slash and
 - If you compress the whole container and/or set calculate paths, you lose random access. Whole-container compression compresses everything after the header into one giant blob.
 - The header is never compressed, so it stays easy to read.
 - The maximum header size is about 4 GiB.
+
+---
+
+## License
+
+Copyright (c) 2026 Tac0Lover(sknatsko@gmail.com)
+
+This specification is licensed under the
+[Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/)
+(CC BY 4.0).
