@@ -18,6 +18,7 @@ typedef enum {
     TCCF_ERR_BAD_HEADER_SIZE,
     TCCF_ERR_BAD_ENDING,
     TCCF_ERR_METADATA_TOO_LARGE,
+    TCCF_ERR_BAD_HEADER_CRC,
 } tccf_status;
 
 typedef struct {

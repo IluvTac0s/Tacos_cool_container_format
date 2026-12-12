@@ -1,4 +1,5 @@
 #include "tccf.h"
+#include "crc32.h"
 #include <string.h>
 
 static uint16_t read_le16(const uint8_t *p) {
@@ -17,7 +18,8 @@ tccf_status tccf_parse_header(const uint8_t *buf, size_t len, tccf_header *out) 
         return TCCF_ERR_TRUNCATED;
     if (memcmp(buf, MAGIC, 4) != 0)
         return TCCF_ERR_BAD_MAGIC;
-
+        /* Header CRC: same bytes as the file, but with the 4 CRC bytes (10..13) as zero. */
+    
     tccf_header h;
     h.version = read_le16(buf + 4);
     if (h.version != TCCF_VERSION)
@@ -45,7 +47,13 @@ tccf_status tccf_parse_header(const uint8_t *buf, size_t len, tccf_header *out) 
 
     if (memcmp(buf + h.header_size - 2, ENDING, 2) != 0)
         return TCCF_ERR_BAD_ENDING;
-
+    /* Header CRC: same bytes as the file, but with the 4 CRC bytes (10..13) as zero. */
+    static const uint8_t zeros[4] = {0, 0, 0, 0};
+    uint32_t crc = tccf_crc32_update(0, buf, 10);
+    crc = tccf_crc32_update(crc, zeros, 4);
+    crc = tccf_crc32_update(crc, buf + 14, h.header_size - 14);
+    if (crc != h.header_crc)
+        return TCCF_ERR_BAD_HEADER_CRC;
     *out = h;
     return TCCF_OK;
 }
@@ -59,6 +67,7 @@ const char *tccf_strerror(tccf_status s) {
     case TCCF_ERR_BAD_HEADER_SIZE:    return "invalid header size";
     case TCCF_ERR_BAD_ENDING:         return "bad ending bytes";
     case TCCF_ERR_METADATA_TOO_LARGE: return "metadata too large";
+    case TCCF_ERR_BAD_HEADER_CRC:     return "header CRC-32 mismatch";
     }
     return "unknown error";
 }
