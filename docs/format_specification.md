@@ -50,8 +50,8 @@ The header is everything from byte 0 up to and including the ending bytes. It is
 | 15 | 1 | Container compression type | `00` means the container is not compressed as a whole. Any other value selects a whole-container compression type (see [Compression types](#compression-types)). |
 | 16 | 2 | `metadata_bytes` | Size of the metadata section in bytes. Maximum 4096. `0` means there is no metadata. |
 | 18 | 2 | `num_entries` | Number of entries. |
-| 20 | 287 x `num_entries` | Entry table | See [Entry layout](#entry-layout). |
-| 20 + 287 x `num_entries` | `padding_size` | Padding | Optional. See [Padding](#padding). |
+| 20 | 77 x `num_entries` | Entry table | See [Entry layout](#entry-layout). |
+| 20 + 77 x `num_entries` | `padding_size` | Padding | Optional. See [Padding](#padding). |
 | `header_size` - 2 - `metadata_bytes` | `metadata_bytes` | Metadata | XML 1.0. See [Metadata](#metadata). |
 | `header_size` - 2 | 2 | Ending bytes | `92 E0`. Readers must reject the file if these bytes differ. |
 
@@ -60,13 +60,13 @@ The header is everything from byte 0 up to and including the ending bytes. It is
 The header has 22 bytes of fixed overhead: the 20 fixed header fields (4 + 2 + 4 + 4 + 1 + 1 + 2 + 2) plus the 2 ending bytes.
 
 ```
-header_size = 22 + (287 x num_entries) + padding_size + metadata_bytes
+header_size = 22 + (77 x num_entries) + padding_size + metadata_bytes
 ```
 
 Readers derive the padding size from the other values:
 
 ```
-padding_size = header_size - 22 - (287 x num_entries) - metadata_bytes
+padding_size = header_size - 22 - (77 x num_entries) - metadata_bytes
 ```
 
 If `padding_size` comes out negative, the file is malformed and the reader must fail loudly.
@@ -92,13 +92,13 @@ Each entry in the entry table is exactly **287 bytes**:
 | Offset | Size | Field | Description |
 |---|---|---|---|
 | 0 | 8 | Location | Offset of the entry's blob, measured from byte 0 of the file (see [Payload section](#payload-section)). |
-| 8 | 261 | Pretty name | UTF-8, null-terminated and null-padded. See [Pretty names](#pretty-names). |
-| 269 | 8 | Uncompressed size | Size of the entry's data before compression, in bytes. |
-| 277 | 8 | Compressed size | Size of the entry's data after compression, in bytes. See [Compression types](#compression-types). |
-| 285 | 1 | Flags | Reserved. Writers set this to `0`; readers ignore it. |
-| 286 | 1 | Compression type | See [Compression types](#compression-types). Readers should read this first to know which size field applies. |
+| 8 | 51 | Pretty name | UTF-8, null-terminated and null-padded. See [Pretty names](#pretty-names). |
+| 59 | 8 | Uncompressed size | Size of the entry's data before compression, in bytes. |
+| 67 | 8 | Compressed size | Size of the entry's data after compression, in bytes. See [Compression types](#compression-types). |
+| 75 | 1 | Flags | Reserved. Writers set this to `0`; readers ignore it. |
+| 76 | 1 | Compression type | See [Compression types](#compression-types). Readers should read this first to know which size field applies. |
 
-Entry sizes: 8 + 261 + 8 + 8 + 1 + 1 = 287.
+Entry sizes: 8 + 51 + 8 + 8 + 1 + 1 = 77.
 
 ---
 
@@ -190,7 +190,7 @@ An **element** is the part of a name between two slashes, or between a slash and
 ### Encoding
 
 - Names are UTF-8.
-- Names are at most **260 bytes**. The 261st byte is the mandatory null terminator, and any unused bytes after it are null padding.
+- Names are at most **50 bytes**. The 51st byte is the mandatory null terminator, and any unused bytes after it are null padding.
 - Writers must normalize names to **Unicode NFC**.
 - Names must not contain null characters before the terminator.
 
@@ -209,7 +209,7 @@ An **element** is the part of a name between two slashes, or between a slash and
 ### Invalid UTF-8
 
 - Writers must never break a UTF-8 codepoint. If a writer meets an invalid or broken sequence, it must fail loudly, discard the name and stop encoding.
-- Writers must not truncate a name to fit. A name longer than 260 bytes is an error.
+- Writers must not truncate a name to fit. A name longer than 50 bytes is an error.
 - If a reader finds invalid UTF-8 anyway (which should not happen from a conforming writer), it must warn loudly and attempt a lossy decode.
 
 ---
